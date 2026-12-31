@@ -1,0 +1,273 @@
+// 云桥平台数据模型 —— 依据《云桥平台-网站建设详细规划》§6.2
+// 约定：utf8mb4 / utf8mb4_0900_ai_ci；数据库时区 UTC，展示固定 Asia/Hong_Kong；一律软删除。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Region {
+  HK
+  MO
+  GD
+}
+
+enum Topic {
+  AIRCRAFT
+  PRINCIPLES
+  SPACE
+  CAREER
+  OTHER
+}
+
+enum SourceLocale {
+  ZH_CN
+  ZH_TW
+}
+
+enum QuestionStatus {
+  PENDING
+  PUBLISHED
+  ANSWERED
+  REJECTED
+  CLOSED
+}
+
+enum AdminRole {
+  SUPERADMIN
+  EDITOR
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum UserStatus {
+  ACTIVE
+  MUTED
+  BANNED
+  DELETED
+}
+
+enum TrustLevel {
+  NEW
+  VERIFIED
+  TRUSTED
+}
+
+enum EmailTokenType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+enum AuditActor {
+  ADMIN
+  USER
+  SYSTEM
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  username     String    @unique @db.VarChar(50)
+  passwordHash String    @db.VarChar(255)
+  displayName  String    @db.VarChar(50)
+  role         AdminRole @default(EDITOR)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  answers     Answer[]
+  auditLogs   AuditLog[]   @relation("AdminAuditLogs")
+  inviteCodes InviteCode[] @relation("AdminInviteCodes")
+}
+
+model StudentUser {
+  id               String      @id @default(cuid())
+  username         String      @unique @db.VarChar(20)
+  email            String?     @unique @db.VarChar(120)
+  passwordHash     String      @db.VarChar(255)
+  recoveryCodeHash String?     @db.VarChar(255)
+  nickname         String      @db.VarChar(24)
+  region           Region?
+  districtCode     String?     @db.VarChar(12)
+  district         District?   @relation(fields: [districtCode], references: [code])
+  status           UserStatus  @default(ACTIVE)
+  trustLevel       TrustLevel  @default(NEW)
+  emailVerifiedAt  DateTime?
+  inviteCodeId     String?
+  inviteCode       InviteCode? @relation(fields: [inviteCodeId], references: [id])
+  lastLoginAt      DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deletedAt        DateTime?
+
+  questions   Question[]
+  emailTokens EmailToken[]
+  auditLogs   AuditLog[] @relation("UserAuditLogs")
+
+  @@index([status, createdAt])
+  @@index([region, districtCode])
+}
+
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  user      StudentUser    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      EmailTokenType
+  tokenHash String         @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([userId, type])
+}
+
+model InviteCode {
+  id               String        @id @default(cuid())
+  code             String        @unique @db.VarChar(32)
+  label            String        @db.VarChar(80)
+  region           Region?
+  districtCode     String?       @db.VarChar(12)
+  maxUses          Int           @default(50)
+  usedCount        Int           @default(0)
+  expiresAt        DateTime?
+  isActive         Boolean       @default(true)
+  createdByAdminId String?
+  createdBy        AdminUser?    @relation("AdminInviteCodes", fields: [createdByAdminId], references: [id])
+  users            StudentUser[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model District {
+  code      String  @id @db.VarChar(12)
+  region    Region
+  nameZhCn  String  @db.VarChar(30)
+  nameZhTw  String  @db.VarChar(30)
+  nameEn    String  @db.VarChar(60)
+  sortOrder Int     @default(0)
+
+  questions Question[]
+  users     StudentUser[]
+}
+
+model Question {
+  id           String         @id @default(cuid())
+  region       Region
+  districtCode String         @db.VarChar(12)
+  district     District       @relation(fields: [districtCode], references: [code])
+  nickname     String?        @db.VarChar(24)
+  title        String         @db.VarChar(80)
+  content      String         @db.Text
+  titleHk      String?        @db.VarChar(80)
+  contentHk    String?        @db.Text
+  sourceLocale SourceLocale   @default(ZH_CN)
+  topic        Topic          @default(OTHER)
+  status       QuestionStatus @default(PENDING)
+  userId       String?        @db.VarChar(40)
+  user         StudentUser?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  visitorHash  String?        @db.VarChar(64)
+  ipHash       String?        @db.VarChar(64)
+  answerCount  Int            @default(0)
+  viewCount    Int            @default(0)
+  rejectReason String?        @db.VarChar(200)
+  isSeed       Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  publishedAt  DateTime?
+  deletedAt    DateTime?
+
+  answers Answer[]
+
+  @@index([status, region, districtCode])
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([visitorHash, createdAt])
+  @@index([topic, status])
+}
+
+model Answer {
+  id         String    @id @default(cuid())
+  questionId String
+  question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     AdminUser @relation(fields: [authorId], references: [id])
+  authorName String    @db.VarChar(50)
+  content    String    @db.Text
+  contentHk  String?   @db.Text
+  isOfficial Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  @@index([questionId, createdAt])
+}
+
+model KnowledgeArticle {
+  id          String        @id @default(cuid())
+  slug        String        @unique @db.VarChar(80)
+  category    String        @db.VarChar(30)
+  titleZhCn   String        @db.VarChar(100)
+  titleZhTw   String        @db.VarChar(100)
+  excerptZhCn String?       @db.VarChar(200)
+  excerptZhTw String?       @db.VarChar(200)
+  contentZhCn String        @db.LongText
+  contentZhTw String        @db.LongText
+  coverUrl    String?       @db.VarChar(255)
+  status      ArticleStatus @default(DRAFT)
+  sortOrder   Int           @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Announcement {
+  id        String    @id @default(cuid())
+  titleZhCn String    @db.VarChar(80)
+  titleZhTw String    @db.VarChar(80)
+  bodyZhCn  String?   @db.VarChar(300)
+  bodyZhTw  String?   @db.VarChar(300)
+  link      String?   @db.VarChar(255)
+  isActive  Boolean   @default(false)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model SensitiveWord {
+  id        String   @id @default(cuid())
+  word      String   @unique @db.VarChar(50)
+  category  String   @default("general") @db.VarChar(30)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id           String       @id @default(cuid())
+  actorType    AuditActor   @default(SYSTEM)
+  actorAdminId String?
+  actorAdmin   AdminUser?   @relation("AdminAuditLogs", fields: [actorAdminId], references: [id])
+  actorUserId  String?
+  actorUser    StudentUser? @relation("UserAuditLogs", fields: [actorUserId], references: [id])
+  action       String       @db.VarChar(50)
+  targetType   String       @db.VarChar(30)
+  targetId     String?      @db.VarChar(40)
+  detail       Json?
+  ipHash       String?      @db.VarChar(64)
+  createdAt    DateTime     @default(now())
+
+  @@index([createdAt])
+  @@index([actorUserId, createdAt])
+}
+
+model Setting {
+  key       String   @id @db.VarChar(50)
+  value     Json
+  updatedAt DateTime @updatedAt
+}

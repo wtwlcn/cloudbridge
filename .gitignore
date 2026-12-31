@@ -1,0 +1,29 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.output/
+.vite/
+
+# 本地数据库与临时文件（便携版 MySQL、初始化日志）
+.local/
+*.log
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+
+# 编辑器与系统
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+
+# 测试与覆盖
+coverage/
+test-results/
+playwright-report/
+
+# 本地设计校验缓存
+.taste-skill/

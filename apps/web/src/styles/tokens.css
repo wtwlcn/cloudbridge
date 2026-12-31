@@ -1,0 +1,59 @@
+/* 设计 token：严格对照 DESIGN.md 与规划 §4.2–§4.5。不新增强调色、不使用渐变。 */
+:root {
+  /* 颜色 */
+  --c-paper: #f4f0e6;
+  --c-surface: #fbf8f0;
+  --c-ink: #161a1b;
+  --c-teal: #123f3b;
+  --c-teal-soft: #dce8e2;
+  --c-signal: #b5462a;
+  --c-muted: #5e645f;
+  --c-line: #d6d0c2;
+  --c-danger: #9b2c2c;
+  --c-footer: #14181a;
+
+  /* 地图专用 */
+  --map-land: #e6e1d4;
+  --map-ocean: #e9eeea;
+  --map-zero: #efebe1;
+  --map-hover: #dce8e2;
+  --map-selected: #b5462a;
+
+  /* 字体：系统字体栈，不下载 Web Font */
+  --font-display: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'Songti TC', 'Noto Serif TC',
+    serif;
+  --font-body: 'PingFang SC', 'PingFang HK', 'Microsoft YaHei', 'Microsoft JhengHei', 'Noto Sans SC',
+    'Noto Sans TC', system-ui, -apple-system, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  /* 间距（假设 A-2：基线未规定，统一 8 步进） */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* 形状 */
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-panel: 8px;
+
+  /* 尺寸 */
+  --container: 1200px;
+  --container-admin: 1280px;
+  --control-h: 44px;
+
+  /* 动效 */
+  --dur: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 繁体模式优先港澳字形 */
+:lang(zh-TW) {
+  --font-display: 'Songti TC', 'Noto Serif TC', 'Songti SC', 'Noto Serif SC', serif;
+  --font-body: 'PingFang HK', 'Microsoft JhengHei', 'Noto Sans HK', 'Noto Sans TC', 'PingFang SC',
+    'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+}
